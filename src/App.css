@@ -9,3 +9,126 @@
 @media(max-width:1000px){.nav-menu{gap:13px}.nav-link{font-size:11px}.hero{gap:28px;min-height:620px}.hero-photo-wrap{height:360px}.orbit-label{right:-8px}.skills-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.project-art{height:190px}.about-grid,.milestones-grid{gap:45px}}
 @media(max-width:760px){.section-wrap{width:min(100% - 34px,600px)}.site-header{padding:13px 17px}.menu-toggle{display:block}.nav-menu{position:absolute;top:100%;left:0;right:0;display:none;align-items:stretch;gap:0;padding:10px 17px 18px;border-bottom:1px solid var(--border);background:rgba(9,12,10,.98)}.nav-menu-open{display:flex;flex-direction:column}.nav-link,.nav-contact{padding:12px 4px;font-size:13px}.nav-contact{margin-top:8px;text-align:center}.hero{grid-template-columns:1fr;gap:38px;padding-top:66px;padding-bottom:80px;min-height:auto}.hero h1{font-size:clamp(43px,11vw,68px)}.hero-description{font-size:14px}.hero-visual{justify-self:center;width:min(100%,430px)}.hero-photo-wrap{height:360px}.orbit-label{right:0;top:17%}.floating-badge{left:-5px}.scroll-cue{bottom:25px}.section-block,.gri-section{padding-top:78px!important}.section-kicker{font-size:9px}.about-grid,.focus-grid,.milestones-grid{grid-template-columns:1fr;gap:25px;padding-top:30px}.about h2,.milestones h2,.focus-intro h2{font-size:42px}.stats-row{justify-content:space-between;gap:14px;margin-top:35px}.stats-row strong{font-size:24px}.stats-row span{font-size:10px}.section-heading{display:block;margin:25px 0}.section-heading>p{margin-top:14px}.project-grid{grid-template-columns:1fr}.project-art{height:230px}.project-description{min-height:0}.focus-grid{gap:30px}.skills-grid{grid-template-columns:1fr 1fr}.skill-card{padding:15px;min-height:175px}.skill-card h3{font-size:14px}.milestones-grid{gap:28px}.contact{padding-bottom:72px}.site-footer{grid-template-columns:1fr auto;gap:12px}.site-footer p{grid-column:1/-1;grid-row:2}.back-top{grid-column:2;grid-row:1}.site-footer small{grid-column:1/-1}.gri-section .gri-heading{grid-template-columns:1fr!important;gap:16px!important}}
 @media(max-width:420px){.hero-actions{display:grid;grid-template-columns:1fr}.hero-actions .button{width:100%}.hero-photo-wrap{height:310px}.image-bottomline{font-size:7px}.skills-grid{grid-template-columns:1fr}.skill-card{min-height:auto}.skill-card h3{margin-top:16px}.contact-form{grid-template-columns:1fr}.contact-form input,.contact-form textarea,.form-status{grid-column:1}.contact-form button{width:100%}.section-kicker span:last-child{max-width:50%;text-align:right}}
+
+
+
+
+
+
+/* =========================================
+   CACHEX PROJECT
+========================================= */
+
+.project-art-cache {
+  background:
+    radial-gradient(circle at 70% 45%, #304d27, #111711 72%);
+}
+
+.cache-visual {
+  position: absolute;
+  inset: 58px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 17px;
+  font-family: var(--mono);
+}
+
+.cache-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #c5d2c0;
+  font-size: 9px;
+  letter-spacing: .1em;
+}
+
+.cache-live {
+  color: var(--green);
+}
+
+.cache-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.cache-slots i {
+  display: grid;
+  place-items: center;
+  height: 43px;
+  border: 1px solid #b7f77455;
+  border-radius: 4px;
+  background: #b7f7740c;
+  color: var(--green);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.cache-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #aab9a5;
+  font-size: 9px;
+}
+
+.cache-stats strong {
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.cache-progress {
+  display: flex;
+  gap: 5px;
+  height: 5px;
+}
+
+.cache-progress span {
+  flex: 1;
+  border-radius: 5px;
+  background: #b7f774;
+  opacity: .25;
+}
+
+.cache-progress span:nth-child(2),
+.cache-progress span:nth-child(4) {
+  opacity: .65;
+}
+
+.cache-progress span:nth-child(3) {
+  opacity: 1;
+}
+
+/* GitHub and Live Demo links */
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+
+.project-links .inline-link {
+  margin-top: 20px;
+}
+
+/* Center CacheX when it starts a new row */
+
+@media (min-width: 761px) {
+  .project-card:last-child:nth-child(3n + 1) {
+    grid-column: 2;
+  }
+}
+
+/* Mobile layout */
+
+@media (max-width: 760px) {
+  .project-card:last-child:nth-child(3n + 1) {
+    grid-column: auto;
+  }
+
+  .project-links {
+    gap: 0 14px;
+  }
+}
