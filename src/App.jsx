@@ -1,95 +1,60 @@
-
 import { useEffect, useState } from 'react'
 import './App.css'
-import SIHSection from './components/SIHSection'
+import CacheXPreview from './components/CacheXPreview'
 import GRISection from './components/GRISection'
+import {
+  ArrowUpIcon,
+  ArrowUpRightIcon,
+  CheckIcon,
+  CloseIcon,
+  CopyIcon,
+  DownloadIcon,
+  FileTextIcon,
+  MailIcon,
+  MaximizeIcon,
+  MenuIcon,
+} from './components/Icons'
+import Lightbox from './components/Lightbox'
+import MediKioskPreview from './components/MediKioskPreview'
+import SIHSection from './components/SIHSection'
+import {
+  alteraEvent,
+  certifications,
+  featuredProjects,
+  navItems,
+  profile,
+  secondaryProjects,
+  skillCategories,
+} from './data/portfolioData'
 
-const projects = [
+const verifiedDocuments = [
   {
-    number: '01',
-    title: 'MediKiosk',
-    category: 'HEALTHCARE TECHNOLOGY',
+    src: '/images/sih/sih-certificate.jpg',
+    title: 'Smart India Hackathon 2026 Certificate',
+    meta: '11–12 Sep 2026 · JAIN University',
     description:
-      'A healthcare kiosk interface designed to make medical information and document access easier to navigate.',
-    tags: ['React', 'JavaScript', 'API Integration'],
-    href: 'https://github.com/Abh1ck/MediKiosk',
-    visual: 'medi',
+      'Certificate of Participation for the Smart India Hackathon 2026 Internal Hackathon at Faculty of Engineering and Technology, JAIN University.',
   },
   {
-    number: '02',
-    title: '60-Day DSA Challenge',
-    category: 'PROBLEM SOLVING',
+    src: '/images/certi.png',
+    title: 'GRI Operations Co-Lead Selection Letter',
+    meta: 'Issued 25 Sep 2026 · AY 2026–2027',
     description:
-      'A record of consistent coding practice focused on strengthening data structures, algorithms, and problem-solving.',
-    tags: ['C++', 'DSA', 'GeeksforGeeks'],
-    href: 'https://github.com/Abh1ck/DSA-GFG-60',
-    visual: 'dsa',
-  },
-  {
-    number: '03',
-    title: 'Developer Portfolio',
-    category: 'WEB DEVELOPMENT',
-    description:
-      'A personal portfolio built to present my projects, technical interests, and journey as a computer science student.',
-    tags: ['React', 'Vite', 'CSS'],
-    href: 'https://github.com/Abh1ck',
-    visual: 'portfolio',
-  },
-  {
-    number: '04',
-    title: 'CacheX',
-    category: 'COMPUTER ARCHITECTURE',
-    description:
-      'An adaptive cache memory simulator implementing FIFO, LRU, LFU, and adaptive replacement strategies, with interactive visualization and performance analytics.',
-    tags: ['Python', 'Streamlit', 'Pandas', 'Plotly'],
-    href: 'https://github.com/Abh1ck/CacheX',
-    demo: 'https://abhishek-cachex.streamlit.app/',
-    visual: 'cache',
+      'Official appointment letter as Operations Co-Lead for the Centre for Grassroots Research and Innovations (Centre for GRI).',
   },
 ]
 
-const skillGroups = [
-  { title: 'Languages', number: '01', skills: ['Python', 'C++', 'Java · fundamentals', 'JavaScript', 'SQL · fundamentals'] },
-  { title: 'Python & Data', number: '02', skills: ['NumPy', 'Pandas', 'SQLite3', 'Matplotlib', 'Seaborn'] },
-  { title: 'Frontend', number: '03', skills: ['HTML', 'CSS', 'React', 'Vite', 'Bootstrap', 'React Router', 'Responsive design'] },
-  { title: 'Tools & Core', number: '04', skills: ['Git', 'GitHub', 'VS Code', 'Jupyter Notebook', 'DSA', 'Problem solving'] },
-]
-
-const milestones = [
-  {
-    number: '01',
-    title: 'GRI — Co-Lead',
-    description: 'Supporting student coordination and activities with the Centre for Grassroots Research and Innovation.',
-  },
-  {
-    number: '02',
-    title: '60-Day DSA Challenge',
-    description: 'Built consistency by practising coding problems and documenting the journey on GitHub.',
-  },
-  {
-    number: '03',
-    title: 'Hackathons & project work',
-    description: 'Exploring practical problem-solving through team projects, prototypes, and collaborative events.',
-  },
-]
-
-const focusAreas = [
-  { title: 'Frontend development', text: 'Building clean, responsive interfaces with attention to usability.' },
-  { title: 'Problem solving', text: 'Improving my logic and programming foundations one problem at a time.' },
-  { title: 'AI / ML', text: 'Exploring how intelligent systems can solve useful real-world problems.' },
-]
-
-function Arrow() {
-  return <span aria-hidden="true" className="arrow">↗</span>
-}
+const CURRENT_YEAR = new Date().getFullYear()
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('home')
-  const [formStatus, setFormStatus] = useState('')
+  const [formStatus, setFormStatus] = useState({ type: '', text: '', mailto: '' })
+  const [copiedEmail, setCopiedEmail] = useState(false)
+  const [lightboxState, setLightboxState] = useState({ items: [], index: null })
 
   useEffect(() => {
-    const sections = ['home', 'about', 'work', 'services', 'skills', 'milestones', 'gri', 'sih', 'contact']
+    const sections = ['home', ...navItems.map((item) => item.id)]
 
     const onScroll = () => {
       const marker = window.scrollY + 140
@@ -97,7 +62,9 @@ function App() {
 
       sections.forEach((id) => {
         const section = document.getElementById(id)
-        if (section && section.offsetTop <= marker) current = id
+        if (section && section.offsetTop <= marker) {
+          current = id
+        }
       })
 
       setActiveSection(current)
@@ -114,17 +81,19 @@ function App() {
 
     if (!('IntersectionObserver' in window)) {
       nodes.forEach((node) => node.classList.add('is-visible'))
-      return
+      return undefined
     }
 
     const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible')
-          observer.unobserve(entry.target)
-        }
-      }),
-      { threshold: 0.12 },
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible')
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.08 },
     )
 
     nodes.forEach((node) => observer.observe(node))
@@ -132,255 +101,378 @@ function App() {
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const handleKey = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('keydown', handleKey)
+    return () => document.removeEventListener('keydown', handleKey)
+  }, [menuOpen])
+
   const closeMenu = () => setMenuOpen(false)
+
+  const openLightbox = (items, index) => {
+    setLightboxState({ items, index })
+  }
+
+  const closeLightbox = () => {
+    setLightboxState({ items: [], index: null })
+  }
+
+  const selectLightboxIndex = (index) => {
+    setLightboxState((prev) => ({ ...prev, index }))
+  }
+
+  async function handleCopyEmail() {
+    try {
+      await navigator.clipboard.writeText(profile.email)
+      setCopiedEmail(true)
+      window.setTimeout(() => setCopiedEmail(false), 2000)
+    } catch {
+      setCopiedEmail(false)
+    }
+  }
 
   function handleContactSubmit(event) {
     event.preventDefault()
 
     const data = new FormData(event.currentTarget)
-
     const name = String(data.get('name') || '').trim()
     const email = String(data.get('email') || '').trim()
     const message = String(data.get('message') || '').trim()
 
     if (!name || !email || !message) {
-      setFormStatus('Please fill in all three fields.')
+      setFormStatus({ type: 'error', text: 'Please fill in your name, email, and message.', mailto: '' })
       return
     }
 
-    const recipient = 'abhishekkumaramba89@gmail.com'
-    const subject = `Portfolio message from ${name}`
+    const subject = `Portfolio inquiry from ${name}`
     const body = `Name: ${name}\nEmail: ${email}\n\n${message}`
+    const mailtoUrl =
+      `mailto:${profile.email}` +
+      `?subject=${encodeURIComponent(subject)}` +
+      `&body=${encodeURIComponent(body)}`
 
     const gmailUrl =
       'https://mail.google.com/mail/?view=cm&fs=1' +
-      `&to=${encodeURIComponent(recipient)}` +
+      `&to=${encodeURIComponent(profile.email)}` +
       `&su=${encodeURIComponent(subject)}` +
       `&body=${encodeURIComponent(body)}`
 
-    const emailWindow = window.open(
-      gmailUrl,
-      '_blank',
-      'noopener,noreferrer',
-    )
+    const emailWindow = window.open(gmailUrl, '_blank', 'noopener,noreferrer')
 
     if (emailWindow) {
-      setFormStatus('Gmail opened. Review your message and click Send.')
+      setFormStatus({
+        type: 'success',
+        text: 'Gmail draft opened in a new tab. Review your message and send when ready.',
+        mailto: mailtoUrl,
+      })
     } else {
-      setFormStatus('Please allow pop-ups for this site and try again.')
+      setFormStatus({
+        type: 'error',
+        text: 'Pop-up was blocked by your browser. Use your default mail client instead.',
+        mailto: mailtoUrl,
+      })
     }
   }
 
   return (
     <div className="site-shell" id="home">
-      <div className="ambient ambient-one" aria-hidden="true" />
-      <div className="ambient ambient-two" aria-hidden="true" />
-
       <header className="site-header">
-        <a className="brand" href="#home" onClick={closeMenu}>ABHISHEK<span>.</span></a>
+        <div className="header-inner">
+          <a className="brand" href="#home" onClick={closeMenu}>
+            <span className="brand-mark" aria-hidden="true">AK</span>
+            <span className="brand-name">{profile.name}</span>
+          </a>
 
-        <button
-          className="menu-toggle"
-          type="button"
-          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <span /><span />
-        </button>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            {menuOpen ? <CloseIcon /> : <MenuIcon />}
+          </button>
 
-        <nav className={`nav-menu ${menuOpen ? 'nav-menu-open' : ''}`} aria-label="Main navigation">
-          {[
-            ['home', 'Home'],
-            ['work', 'Works'],
-            ['services', 'Focus'],
-            ['skills', 'Skills'],
-            ['milestones', 'Milestones'],
-            ['gri', 'GRI'],
-            ['sih', 'SIH'],
-          ].map(([id, label]) => (
-            <a
-              key={id}
-              className={activeSection === id ? 'nav-link nav-link-active' : 'nav-link'}
-              href={`#${id}`}
-              onClick={closeMenu}
-            >
-              {label}
-            </a>
-          ))}
+          <nav className={`nav-menu ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
+            <div className="nav-links">
+              {navItems.map((item) => (
+                <a
+                  key={item.id}
+                  className={activeSection === item.id ? 'nav-link is-active' : 'nav-link'}
+                  href={`#${item.id}`}
+                  onClick={closeMenu}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
 
-          <a className="nav-contact" href="#contact" onClick={closeMenu}>Contact me <Arrow /></a>
-        </nav>
+            <div className="nav-utilities">
+              <a
+                className="nav-text-link"
+                href={profile.resumeUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={closeMenu}
+              >
+                <span>Resume</span>
+                <ArrowUpRightIcon />
+              </a>
+              <a className="button button-secondary button-sm" href="#contact" onClick={closeMenu}>
+                Contact me
+              </a>
+            </div>
+          </nav>
+        </div>
       </header>
 
       <main>
         <section className="hero section-wrap">
-          <div className="hero-copy" data-reveal>
-            <p className="eyebrow"><span className="status-dot" /> COMPUTER SCIENCE STUDENT · BENGALURU, INDIA</p>
+          <div className="hero-grid">
+            <div className="hero-copy" data-reveal>
+              <p className="hero-identity mono-muted">
+                {profile.name} · {profile.location}
+              </p>
 
-            <h1>Exploring AI/ML.<br />Building with <span>code & curiosity.</span></h1>
+              <h1>Software engineering and AI/ML foundations</h1>
 
-            <p className="hero-description">
-              I’m Abhishek Kumar, a second-year B.Tech Computer Science student at JAIN (Deemed-to-be University), Bengaluru. I’m strengthening my Python, data, and problem-solving foundations while building practical software projects and exploring AI/ML.
-            </p>
+              <p className="hero-lead">
+                Second-year B.Tech Computer Science and Engineering student at{' '}
+                {profile.university}. I build practical web interfaces, systems simulations, and
+                data-driven projects while sharpening algorithms and contributing to campus
+                engineering teams.
+              </p>
 
-            <div className="hero-actions">
-              <a className="button button-green" href="#work">Explore my work <Arrow /></a>
-              <a className="button button-outline" href="/images/resume.pdf" target="_blank" rel="noreferrer">View resume ↗</a>
-              <a className="button button-outline" href="/images/resume.pdf" download="Abhishek-Kumar-Resume.pdf">Download CV ↓</a>
-            </div>
-
-            <div className="hero-socials">
-              <a href="https://github.com/Abh1ck" target="_blank" rel="noreferrer">GitHub <Arrow /></a>
-              <a href="https://www.linkedin.com/in/abhishek-kumar-b67742380" target="_blank" rel="noreferrer">LinkedIn <Arrow /></a>
-              <a href="mailto:abhishekkumaramba89@gmail.com">Email <Arrow /></a>
-            </div>
-          </div>
-
-          <div className="hero-visual" data-reveal>
-            <div className="hero-image-glow" />
-
-            <div className="hero-image-card">
-              <div className="image-topline"><span>PROFILE / 2026</span><span>01 — AK</span></div>
-
-              <div className="hero-photo-wrap">
-                <img src="/images/abhishek.png" alt="Portrait of Abhishek Kumar" className="hero-photo" />
-                <div className="photo-gradient" />
-                <div className="photo-caption">
-                  <span className="photo-caption-small">CURRENTLY LEARNING</span>
-                  <strong>Build. Learn. Repeat.</strong>
-                </div>
+              <div className="hero-actions">
+                <a className="button button-primary" href="#projects">
+                  <span>View projects</span>
+                  <ArrowUpRightIcon />
+                </a>
+                <a className="button button-secondary" href="#contact">
+                  <span>Contact me</span>
+                </a>
               </div>
 
-              <div className="image-bottomline"><span>SOFTWARE · WEB · AI/ML</span><span className="online-mark">AVAILABLE TO COLLABORATE</span></div>
-            </div>
-
-            <div className="orbit-label orbit-label-top">C++ · PYTHON · REACT · JAVASCRIPT</div>
-            <div className="floating-badge"><span>✳</span><div><strong>Curious mind</strong><small>Always learning</small></div></div>
-          </div>
-
-          <a className="scroll-cue" href="#about"><span /> Scroll to explore</a>
-        </section>
-
-        <section className="about section-wrap section-block" id="about">
-          <div className="section-kicker" data-reveal><span>01 / ABOUT ME</span><span>A little introduction</span></div>
-
-          <div className="about-grid">
-            <h2 data-reveal>Curious by nature.<br /><span>Driven to build.</span></h2>
-
-            <div className="about-copy" data-reveal>
-              <p>I’m pursuing a B.Tech in Computer Science and Engineering at JAIN (Deemed-to-be University), Bengaluru. I like learning by building, testing ideas, and improving through feedback.</p>
-              <p>Right now, I’m strengthening my programming and DSA foundations while exploring frontend development and AI/ML. I’m looking for opportunities to contribute to meaningful projects and learn with other developers.</p>
-              <a className="inline-link" href="#contact">Let’s connect <Arrow /></a>
-            </div>
-          </div>
-
-          <div className="stats-row" data-reveal>
-            <div><strong>01</strong><span>Build mindset</span></div>
-            <div><strong>∞</strong><span>Things to learn</span></div>
-            <div><strong>100%</strong><span>Curiosity driven</span></div>
-          </div>
-        </section>
-
-        <section className="work section-wrap section-block" id="work">
-          <div className="section-kicker" data-reveal><span>02 / SELECTED WORK</span><span>Ideas into practice</span></div>
-
-          <div className="section-heading" data-reveal>
-            <h2>View my <span>work.</span></h2>
-            <p>Projects and learning milestones that reflect what I’m building and practising.</p>
-          </div>
-
-          <div className="project-grid">
-            {projects.map((project) => (
-              <article className="project-card" key={project.number} data-reveal>
-                <a
-                  className={`project-art project-art-${project.visual}`}
-                  href={project.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`Open ${project.title} on GitHub`}
-                >
-                  <div className="project-art-top">
-                    <span>{project.category}</span>
-                    <span>{project.number} <Arrow /></span>
-                  </div>
-
-                  {project.visual === 'medi' && (
-                    <div className="medi-visual">
-                      <span className="medi-cross">+</span>
-                      <span className="medi-circle">M</span>
-                      <span className="medi-line medi-line-one" />
-                      <span className="medi-line medi-line-two" />
-                      <span className="medi-line medi-line-three" />
-                    </div>
-                  )}
-
-                  {project.visual === 'dsa' && (
-                    <div className="code-visual">
-                      <span>while (learning) {'{'}</span>
-                      <strong>solve<span>();</span></strong>
-                      <span>{'}'} <i>// one problem at a time</i></span>
-                      <div className="code-bars"><i /><i /><i /><i /><i /></div>
-                    </div>
-                  )}
-
-                  {project.visual === 'portfolio' && (
-                    <div className="portfolio-visual">
-                      <span>AK<span className="green-dot">.</span></span>
-                      <div><i /><i /><i /></div>
-                      <b>CREATIVE<br />DEVELOPER<br /><em>IN PROGRESS</em></b>
-                    </div>
-                  )}
-
-                  {project.visual === 'cache' && (
-                    <div className="cache-visual">
-                      <div className="cache-header">
-                        <span>CACHE MEMORY</span>
-                        <span className="cache-live">● ADAPTIVE</span>
-                      </div>
-
-                      <div className="cache-slots">
-                        <i>01</i>
-                        <i>02</i>
-                        <i>03</i>
-                        <i>04</i>
-                      </div>
-
-                      <div className="cache-stats">
-                        <span>REPLACEMENT STRATEGIES</span>
-                        <strong>FIFO · LRU · LFU</strong>
-                      </div>
-
-                      <div className="cache-progress">
-                        <span />
-                        <span />
-                        <span />
-                        <span />
-                        <span />
-                      </div>
-                    </div>
-                  )}
-
-                  <span className="project-open"><Arrow /></span>
+              <div className="hero-links" aria-label="External profiles and resume">
+                <a className="inline-link" href={profile.github} target="_blank" rel="noreferrer">
+                  <span>GitHub</span>
+                  <ArrowUpRightIcon />
                 </a>
+                <a className="inline-link" href={profile.linkedin} target="_blank" rel="noreferrer">
+                  <span>LinkedIn</span>
+                  <ArrowUpRightIcon />
+                </a>
+                <a className="inline-link" href={profile.resumeUrl} target="_blank" rel="noreferrer">
+                  <FileTextIcon />
+                  <span>View resume</span>
+                </a>
+                <a
+                  className="inline-link"
+                  href={profile.resumeUrl}
+                  download="Abhishek-Kumar-Resume.pdf"
+                >
+                  <DownloadIcon />
+                  <span>Download CV</span>
+                </a>
+              </div>
+            </div>
 
-                <div className="project-info">
-                  <p className="project-category">{project.category}</p>
-                  <h3>{project.title}</h3>
-                  <p className="project-description">{project.description}</p>
+            <aside className="hero-profile-card" data-reveal>
+              <div className="hero-portrait-frame">
+                <img
+                  src={profile.portrait}
+                  alt="Portrait of Abhishek Kumar"
+                  className="hero-portrait"
+                  fetchPriority="high"
+                />
+                <div className="hero-portrait-fade" aria-hidden="true" />
+              </div>
 
-                  <div className="tag-row">
-                    {project.tags.map((tag) => <span key={tag}>{tag}</span>)}
+              <dl className="hero-spec-list">
+                <div>
+                  <dt>Degree</dt>
+                  <dd className="tabular">B.Tech CSE · {profile.tenure}</dd>
+                </div>
+                <div>
+                  <dt>Institution</dt>
+                  <dd>JAIN University, Bengaluru</dd>
+                </div>
+                <div>
+                  <dt>Community</dt>
+                  <dd>Operations Co-Lead, GRI</dd>
+                </div>
+              </dl>
+            </aside>
+          </div>
+        </section>
+
+        <section className="section-wrap section-block" id="about">
+          <div className="section-head" data-reveal>
+            <span className="section-index tabular">01</span>
+            <div className="section-head-copy">
+              <p className="section-kicker">About</p>
+              <h2>Grounded in fundamentals, learning through shipping</h2>
+            </div>
+          </div>
+
+          <div className="about-layout" data-reveal>
+            <div className="about-narrative">
+              <p>
+                I am pursuing a Bachelor of Technology in Computer Science and Engineering at{' '}
+                {profile.university}, Bengaluru (2025–2029), with semester grades of{' '}
+                <span className="tabular">7.5</span> SGPA in Semester 1 and{' '}
+                <span className="tabular">8.0</span> SGPA in Semester 2.
+              </p>
+              <p>
+                My technical work spans Python data analysis, C++ Data Structures and Algorithms,
+                frontend engineering with React and JavaScript, and early machine learning
+                research. Outside coursework, I participate in hackathons and co-lead operations at
+                the Centre for Grassroots Research and Innovations (GRI).
+              </p>
+            </div>
+
+            <div className="about-meta-panel">
+              <div className="meta-row">
+                <span className="meta-key">Coursework</span>
+                <span className="meta-val">
+                  Data Structures & Algorithms, Programming Fundamentals, Web Development
+                </span>
+              </div>
+              <div className="meta-row">
+                <span className="meta-key">Focus areas</span>
+                <span className="meta-val">
+                  AI/ML engineering, software systems, responsive web interfaces
+                </span>
+              </div>
+              <div className="meta-row">
+                <span className="meta-key">Daily practice</span>
+                <span className="meta-val">
+                  Consistent DSA problem solving across GeeksforGeeks and LeetCode
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section-wrap section-block" id="projects">
+          <div className="section-head" data-reveal>
+            <span className="section-index tabular">02</span>
+            <div className="section-head-copy">
+              <p className="section-kicker">Featured projects</p>
+              <h2>Selected engineering and research work</h2>
+            </div>
+          </div>
+
+          <div className="featured-stack">
+            {featuredProjects.map((project) => (
+              <article className="featured-project-card" key={project.id} data-reveal>
+                <div className="featured-project-copy">
+                  <div className="project-meta-top">
+                    <span className="mono-label tabular">{project.index}</span>
+                    <span className="mono-muted">{project.domain}</span>
                   </div>
 
-                  <div className="project-links">
-                    <a className="inline-link" href={project.href} target="_blank" rel="noreferrer">
-                      GitHub repository <Arrow />
-                    </a>
+                  <h3>{project.title}</h3>
+                  <p className="project-summary">{project.summary}</p>
 
-                    {project.demo && (
-                      <a className="inline-link" href={project.demo} target="_blank" rel="noreferrer">
-                        Live demo <Arrow />
+                  <ul className="structured-list">
+                    {project.highlights.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+
+                  <div className="tag-list">
+                    {project.tags.map((tag) => (
+                      <span className="tag-chip" key={tag}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="project-actions">
+                    <a
+                      className="button button-secondary button-sm"
+                      href={project.repoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <span>GitHub repository</span>
+                      <ArrowUpRightIcon />
+                    </a>
+                    {project.demoUrl && (
+                      <a
+                        className="button button-primary button-sm"
+                        href={project.demoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <span>Live application</span>
+                        <ArrowUpRightIcon />
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <div className="featured-project-visual">
+                  {project.kind === 'cachex' && <CacheXPreview />}
+                  {project.kind === 'medikiosk' && (
+                    <MediKioskPreview screens={project.screens} onOpenLightbox={openLightbox} />
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="secondary-projects-grid" data-reveal>
+            {secondaryProjects.map((project) => (
+              <article className="secondary-project-card" key={project.id}>
+                <div className="project-meta-top">
+                  <span className="mono-label tabular">{project.index}</span>
+                  <span className="mono-muted">{project.status}</span>
+                </div>
+
+                <div className="secondary-project-body">
+                  <p className="mono-muted project-domain-line">{project.domain}</p>
+                  <h3>{project.title}</h3>
+                  <p>{project.summary}</p>
+                </div>
+
+                <div className="secondary-project-foot">
+                  <div className="tag-list">
+                    {project.tags.map((tag) => (
+                      <span className="tag-chip" key={tag}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="secondary-project-links">
+                    {project.repoUrl ? (
+                      <a
+                        className="inline-link"
+                        href={project.repoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <span>GitHub</span>
+                        <ArrowUpRightIcon />
+                      </a>
+                    ) : (
+                      <span className="mono-muted">Dataset exploration</span>
+                    )}
+
+                    {project.demoUrl && (
+                      <a
+                        className="inline-link"
+                        href={project.demoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <span>Live site</span>
+                        <ArrowUpRightIcon />
                       </a>
                     )}
                   </div>
@@ -390,108 +482,302 @@ function App() {
           </div>
         </section>
 
-        <section className="focus section-wrap section-block" id="services">
-          <div className="section-kicker" data-reveal><span>03 / WHAT I’M INTO</span><span>Areas I’m growing in</span></div>
-
-          <div className="focus-grid">
-            <div className="focus-intro" data-reveal>
-              <h2>My interests<span>.</span></h2>
-              <p>I’m learning by doing, and these are the areas I’m currently investing time in.</p>
-              <a className="inline-link" href="#contact">Work on something together <Arrow /></a>
-            </div>
-
-            <div className="focus-list">
-              {focusAreas.map((area, index) => (
-                <article className="focus-item" key={area.title} data-reveal>
-                  <span className="focus-index">0{index + 1}</span>
-                  <div><h3>{area.title}</h3><p>{area.text}</p></div>
-                  <Arrow />
-                </article>
-              ))}
+        <section className="section-wrap section-block" id="skills">
+          <div className="section-head" data-reveal>
+            <span className="section-index tabular">03</span>
+            <div className="section-head-copy">
+              <p className="section-kicker">Technical toolkit</p>
+              <h2>Languages, frameworks, and CS foundations</h2>
             </div>
           </div>
-        </section>
 
-        <section className="skills section-wrap section-block" id="skills">
-          <div className="section-kicker" data-reveal><span>04 / MY TOOLKIT</span><span>Learning every day</span></div>
-
-          <div className="section-heading" data-reveal>
-            <h2>Skills in <span>progress.</span></h2>
-            <p>My current toolkit across programming, data analysis, frontend development, and core computer science.</p>
-          </div>
-
-          <div className="skills-grid">
-            {skillGroups.map((group) => (
-              <article className="skill-card" key={group.title} data-reveal>
-                <div className="skill-card-top"><span>{group.number}</span><span>✳</span></div>
-                <h3>{group.title}</h3>
-                <div className="skill-tags">
-                  {group.skills.map((skill) => <span key={skill}>{skill}</span>)}
+          <div className="skills-matrix" data-reveal>
+            {skillCategories.map((category) => (
+              <section className="skill-group" key={category.title}>
+                <div className="skill-group-header">
+                  <span className="mono-label tabular">{category.index}</span>
+                  <h3>{category.title}</h3>
                 </div>
-              </article>
+
+                <ul className="skill-rows">
+                  {category.items.map((item) => (
+                    <li className="skill-row" key={item.name}>
+                      <span className="skill-name">{item.name}</span>
+                      <span className="skill-note">{item.note}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
           </div>
         </section>
 
-        <section className="milestones section-wrap section-block" id="milestones">
-          <div className="section-kicker" data-reveal><span>05 / MILESTONES</span><span>Experience beyond code</span></div>
+        <section className="section-wrap section-block" id="experience">
+          <div className="section-head" data-reveal>
+            <span className="section-index tabular">04</span>
+            <div className="section-head-copy">
+              <p className="section-kicker">Experience & community</p>
+              <h2>Campus leadership, operations, and hackathon teamwork</h2>
+            </div>
+          </div>
 
-          <div className="milestones-grid">
-            <div data-reveal>
-              <h2>Small steps.<br /><span>Real progress.</span></h2>
-              <p>Learning also happens through teamwork, consistency, and taking responsibility.</p>
+          <div className="experience-stack" data-reveal>
+            <GRISection onOpenLightbox={openLightbox} />
+            <SIHSection onOpenLightbox={openLightbox} />
+          </div>
+        </section>
+
+        <section className="section-wrap section-block" id="activities">
+          <div className="section-head" data-reveal>
+            <span className="section-index tabular">05</span>
+            <div className="section-head-copy">
+              <p className="section-kicker">Achievements & activities</p>
+              <h2>Industry events, certificates, and continuous learning</h2>
+            </div>
+          </div>
+
+          <article className="altera-panel" data-reveal>
+            <div className="altera-copy">
+              <div className="experience-meta-row">
+                <span className="mono-label">Industry event · {alteraEvent.location}</span>
+                <span className="mono-muted tabular">{alteraEvent.date}</span>
+              </div>
+              <h3>{alteraEvent.title}</h3>
+              <p>{alteraEvent.summary}</p>
+              <div className="tag-list">
+                {alteraEvent.tags.map((tag) => (
+                  <span className="tag-chip" key={tag}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            <div className="milestone-list">
-              {milestones.map((item) => (
-                <article className="milestone-item" key={item.number} data-reveal>
-                  <span>{item.number}</span>
-                  <div><h3>{item.title}</h3><p>{item.description}</p></div>
-                  <Arrow />
-                </article>
+            <div className="altera-gallery" aria-label="Altera Innovators Day event photos">
+              {alteraEvent.photos.map((photo, index) => (
+                <button
+                  key={photo.src}
+                  type="button"
+                  className={index === 0 ? 'altera-thumb is-lead' : 'altera-thumb'}
+                  onClick={() => openLightbox(alteraEvent.photos, index)}
+                  aria-label={`Inspect ${photo.title}`}
+                >
+                  <img src={photo.src} alt={photo.title} loading="lazy" />
+                  <span className="altera-thumb-bar">
+                    <span className="tabular">0{index + 1}</span>
+                    <span>{photo.meta}</span>
+                    <MaximizeIcon />
+                  </span>
+                </button>
               ))}
+            </div>
+          </article>
+
+          <div className="credentials-grid" data-reveal>
+            <div className="credential-docs">
+              <div className="panel-header">
+                <h3>Verified credentials</h3>
+                <span className="mono-muted">Click to inspect</span>
+              </div>
+
+              <div className="doc-card-list">
+                {verifiedDocuments.map((doc, index) => (
+                  <button
+                    key={doc.src}
+                    type="button"
+                    className="doc-card"
+                    onClick={() => openLightbox(verifiedDocuments, index)}
+                  >
+                    <img src={doc.src} alt={doc.title} loading="lazy" />
+                    <div className="doc-card-copy">
+                      <span className="mono-muted">{doc.meta}</span>
+                      <strong>{doc.title}</strong>
+                    </div>
+                    <MaximizeIcon />
+                  </button>
+                ))}
+              </div>
+
+              <div className="resume-callout">
+                <div>
+                  <strong>Full academic resume</strong>
+                  <p>Includes coursework, projects, and verified certifications.</p>
+                </div>
+                <div className="resume-callout-actions">
+                  <a
+                    className="button button-secondary button-sm"
+                    href={profile.resumeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <FileTextIcon />
+                    <span>View PDF</span>
+                  </a>
+                  <a
+                    className="button button-secondary button-sm"
+                    href={profile.resumeUrl}
+                    download="Abhishek-Kumar-Resume.pdf"
+                  >
+                    <DownloadIcon />
+                    <span>Download</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div className="certifications-panel">
+              <div className="panel-header">
+                <h3>Completed coursework & certifications</h3>
+                <span className="mono-muted tabular">{certifications.length} listed</span>
+              </div>
+
+              <ul className="cert-table">
+                {certifications.map((cert) => (
+                  <li className="cert-row" key={cert.title}>
+                    <div className="cert-main">
+                      <span className="cert-title">{cert.title}</span>
+                      <span className="cert-issuer">{cert.issuer}</span>
+                    </div>
+                    <span className="mono-muted tabular">{cert.year}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
 
-        <GRISection />
-        <SIHSection />
-
-        <section className="contact section-wrap section-block" id="contact">
-          <div className="section-kicker" data-reveal><span>07 / GET IN TOUCH</span><span>Have an idea? Let’s talk.</span></div>
-
-          <div className="section-heading" data-reveal>
-            <h2>Let’s build something <span>useful.</span></h2>
-            <p>Have a project, opportunity, or idea to discuss? Send me a message.</p>
+        <section className="section-wrap section-block contact-section" id="contact">
+          <div className="section-head" data-reveal>
+            <span className="section-index tabular">06</span>
+            <div className="section-head-copy">
+              <p className="section-kicker">Contact</p>
+              <h2>Open to software, AI/ML, and hackathon collaborations</h2>
+            </div>
           </div>
 
-          <form className="contact-form" onSubmit={handleContactSubmit} data-reveal>
-            <label htmlFor="contact-name">Name</label>
-            <input id="contact-name" name="name" type="text" autoComplete="name" required />
+          <div className="contact-layout" data-reveal>
+            <div className="contact-channels">
+              <p className="contact-intro">
+                If you would like to collaborate on a project, discuss an internship or engineering
+                opportunity, or connect about developer communities in Bengaluru, reach out directly.
+              </p>
 
-            <label htmlFor="contact-email">Email</label>
-            <input id="contact-email" name="email" type="email" autoComplete="email" required />
+              <div className="channel-list">
+                <div className="channel-item">
+                  <div className="channel-copy">
+                    <span className="mono-muted">Email</span>
+                    <a href={`mailto:${profile.email}`} className="channel-value">
+                      {profile.email}
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    className="button button-secondary button-sm"
+                    onClick={handleCopyEmail}
+                    aria-label="Copy email address"
+                  >
+                    {copiedEmail ? <CheckIcon /> : <CopyIcon />}
+                    <span>{copiedEmail ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
 
-            <label htmlFor="contact-message">Message</label>
-            <textarea id="contact-message" name="message" rows="5" required />
+                <a
+                  className="channel-item channel-link-row"
+                  href={profile.github}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <div className="channel-copy">
+                    <span className="mono-muted">GitHub</span>
+                    <span className="channel-value">github.com/Abh1ck</span>
+                  </div>
+                  <ArrowUpRightIcon />
+                </a>
 
-            <button className="button button-green" type="submit">
-              Open email draft ↗
-            </button>
+                <a
+                  className="channel-item channel-link-row"
+                  href={profile.linkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <div className="channel-copy">
+                    <span className="mono-muted">LinkedIn</span>
+                    <span className="channel-value">linkedin.com/in/abhishek-kumar-b67742380</span>
+                  </div>
+                  <ArrowUpRightIcon />
+                </a>
+              </div>
+            </div>
 
-            {formStatus && (
-              <p role="status" className="form-status">{formStatus}</p>
-            )}
-          </form>
+            <form className="contact-form" onSubmit={handleContactSubmit}>
+              <div className="form-row-split">
+                <div className="form-field">
+                  <label htmlFor="contact-name">Name</label>
+                  <input id="contact-name" name="name" type="text" autoComplete="name" required />
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="contact-email">Email</label>
+                  <input id="contact-email" name="email" type="email" autoComplete="email" required />
+                </div>
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="contact-message">Message</label>
+                <textarea id="contact-message" name="message" rows="5" required />
+              </div>
+
+              <div className="form-actions">
+                <button className="button button-primary" type="submit">
+                  <MailIcon />
+                  <span>Compose in Gmail</span>
+                </button>
+                <a className="inline-link" href={`mailto:${profile.email}`}>
+                  <span>Or open default mail app</span>
+                  <ArrowUpRightIcon />
+                </a>
+              </div>
+
+              {formStatus.text && (
+                <p
+                  role="status"
+                  className={
+                    formStatus.type === 'error' ? 'form-status is-error' : 'form-status is-success'
+                  }
+                >
+                  {formStatus.text}{' '}
+                  {formStatus.mailto && (
+                    <a className="inline-link" href={formStatus.mailto}>
+                      Open mail client
+                    </a>
+                  )}
+                </p>
+              )}
+            </form>
+          </div>
         </section>
       </main>
 
       <footer className="site-footer section-wrap">
-        <a className="brand" href="#home">ABHISHEK<span>.</span></a>
-        <p>Designed with purpose. Built with curiosity.</p>
-        <a className="back-top" href="#home">Back to top ↑</a>
-        <small>© {new Date().getFullYear()} Abhishek Kumar. Built with React.</small>
+        <div className="footer-left">
+          <span className="brand-name">{profile.name}</span>
+          <span className="mono-muted">
+            © {CURRENT_YEAR} · {profile.location}
+          </span>
+        </div>
+
+        <a className="inline-link" href="#home">
+          <span>Back to top</span>
+          <ArrowUpIcon />
+        </a>
       </footer>
+
+      <Lightbox
+        items={lightboxState.items}
+        currentIndex={lightboxState.index}
+        onClose={closeLightbox}
+        onSelect={selectLightboxIndex}
+      />
     </div>
   )
 }
