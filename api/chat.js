@@ -5,7 +5,7 @@ import {
   griData, sihData, alteraEvent, certifications,
 } from '../src/data/portfolioData.js'
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'
 
 // Anything not in portfolioData.js (resume details, goals, hobbies...) — add here.
 const EXTRA_FACTS = `
