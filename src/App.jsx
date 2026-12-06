@@ -1,3 +1,5 @@
+import ChatWidget from './components/ChatWidget'
+
 import { useEffect, useState } from 'react'
 import './App.css'
 import CacheXPreview from './components/CacheXPreview'
@@ -778,6 +780,7 @@ function App() {
         onClose={closeLightbox}
         onSelect={selectLightboxIndex}
       />
+      <ChatWidget />
     </div>
   )
 }

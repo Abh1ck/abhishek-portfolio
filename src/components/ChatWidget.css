@@ -1,0 +1,27 @@
+.chat-fab {
+  position: fixed; right: 20px; bottom: 20px; z-index: 50;
+  background: var(--accent-fill); color: var(--text-primary);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  padding: 12px 20px; font: 500 14px var(--font-sans); cursor: pointer;
+  transition: background var(--t-fast) var(--ease);
+}
+.chat-fab:hover { background: var(--accent-fill-hover); }
+.chat-panel {
+  position: fixed; right: 20px; bottom: 76px; z-index: 50;
+  width: min(380px, calc(100vw - 32px)); height: min(520px, calc(100vh - 110px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); font-family: var(--font-sans);
+}
+.chat-head { padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--accent-ink); font-weight: 600; font-size: 14px; }
+.chat-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.chat-msg { max-width: 85%; padding: 9px 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; color: var(--text-primary); }
+.chat-msg.assistant { background: var(--surface-raised); align-self: flex-start; }
+.chat-msg.user { background: var(--accent-fill); align-self: flex-end; }
+.chat-suggest { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.chat-suggest button { background: transparent; color: var(--accent-ink); border: 1px solid var(--border-strong); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.chat-suggest button:hover { background: var(--accent-tint); }
+.chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); }
+.chat-form input { flex: 1; background: var(--bg); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 11px; font-size: 14px; }
+.chat-form button { background: var(--accent-fill); color: var(--text-primary); border: 0; border-radius: 8px; padding: 0 14px; cursor: pointer; }
+.chat-form button:disabled { opacity: 0.5; cursor: default; }
