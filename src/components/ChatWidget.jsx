@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import './ChatWidget.css'
 import CacheDemo from './CacheDemo'
 import { parseReply, speakable } from './vyroParse'
+import VyroBot from './VyroBot'
+import { BriefcaseIcon, CloseIcon, CollapseIcon, ExpandIcon, MicIcon, SendIcon, SparkIcon, SpeakerIcon, StopIcon, TargetIcon } from './VyroIcons'
 import { featuredProjects, secondaryProjects } from '../data/portfolioData'
 
 const NAME = 'VYRO'
@@ -67,27 +69,34 @@ function DocCard({ id }) {
   )
 }
 
-const Icon = {
-  mic: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>,
-  speaker: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7" /></svg>,
-  mute: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M17 9l4 6M21 9l-4 6" /></svg>,
-}
+const TEASERS = [
+  { text: 'Psst... want to watch LRU beat FIFO live? I can run it right here.', ask: 'Explain LRU vs LFU' },
+  { text: "I'm VYRO. Paste a job description and I'll tell you honestly if Abhishek fits.", fit: true },
+  { text: 'Recruiter? I can give you his 30-second pitch.', recruiter: true },
+  { text: 'Ask me how his CacheX project decides what to evict.', ask: "How does CacheX's adaptive strategy work?" },
+]
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false)
+  const [full, setFull] = useState(false)
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [speakOn, setSpeakOn] = useState(false)
+  const [speakingId, setSpeakingId] = useState(null)
   const [listening, setListening] = useState(false)
   const [fitOpen, setFitOpen] = useState(false)
   const [jd, setJd] = useState('')
+  const [teaser, setTeaser] = useState(null)
   const [messages, setMessages] = useState([{ role: 'assistant', content: GREETING }])
   const endRef = useRef(null)
   const recRef = useRef(null)
+  const sendRef = useRef(null)
+  const speakIdRef = useRef(null)
+  const launcherRef = useRef(null)
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages, open, fitOpen])
+  }, [messages, open, fitOpen, full])
 
   // Let any button on the site open VYRO:  window.dispatchEvent(new Event('vyro:open'))
   useEffect(() => {
@@ -96,17 +105,75 @@ export default function ChatWidget() {
     return () => window.removeEventListener('vyro:open', onOpen)
   }, [])
 
-  const stopSpeaking = () => window.speechSynthesis?.cancel()
-  useEffect(() => { if (!speakOn) stopSpeaking() }, [speakOn])
+  // Esc leaves fullscreen first, then closes the chat.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      if (full) setFull(false)
+      else if (open) setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [full, open])
 
-  const speak = useCallback((text) => {
-    if (!window.speechSynthesis) return
-    stopSpeaking()
+  // Eyes follow the cursor.
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
+    let raf = 0
+    const onMove = (e) => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const el = launcherRef.current
+        if (!el) return
+        const r = el.getBoundingClientRect()
+        const dx = e.clientX - (r.left + r.width / 2)
+        const dy = e.clientY - (r.top + r.height / 2)
+        const d = Math.hypot(dx, dy) || 1
+        const k = Math.min(1, d / 300)
+        el.style.setProperty('--ex', ((dx / d) * 3.2 * k).toFixed(2) + 'px')
+        el.style.setProperty('--ey', ((dy / d) * 2.4 * k).toFixed(2) + 'px')
+      })
+    }
+    window.addEventListener('mousemove', onMove)
+    return () => { window.removeEventListener('mousemove', onMove); cancelAnimationFrame(raf) }
+  }, [])
+
+  // Pop-up message shortly after someone lands on the site (once per visit).
+  useEffect(() => {
+    let seen = false
+    try { seen = sessionStorage.getItem('vyro-teaser') === '1' } catch { /* storage blocked */ }
+    if (seen) return undefined
+    const show = setTimeout(() => {
+      setTeaser(TEASERS[Math.floor(Math.random() * TEASERS.length)])
+      try { sessionStorage.setItem('vyro-teaser', '1') } catch { /* ignore */ }
+    }, 2500)
+    const hide = setTimeout(() => setTeaser(null), 14500)
+    return () => { clearTimeout(show); clearTimeout(hide) }
+  }, [])
+
+  const stopSpeaking = useCallback(() => {
+    speakIdRef.current = null
+    setSpeakingId(null)
+    window.speechSynthesis?.cancel()
+  }, [])
+
+  useEffect(() => { if (!open) stopSpeaking() }, [open, stopSpeaking])
+
+  // Idea: speaker button under each reply reads that reply aloud (tap again to stop).
+  function toggleSpeak(id, text) {
+    if (!canSpeak) return
+    if (speakIdRef.current === id) { stopSpeaking(); return }
+    window.speechSynthesis.cancel()
     const u = new SpeechSynthesisUtterance(speakable(text))
     u.lang = 'en-IN'
     u.rate = 1.03
+    const done = () => { if (speakIdRef.current === id) { speakIdRef.current = null; setSpeakingId(null) } }
+    u.onend = done
+    u.onerror = done
+    speakIdRef.current = id
+    setSpeakingId(id)
     window.speechSynthesis.speak(u)
-  }, [])
+  }
 
   // `shown` = what the visitor sees as their bubble, `content` = what is sent to the AI.
   async function send(content, shown) {
@@ -147,13 +214,11 @@ export default function ChatWidget() {
         acc = await res.text()
         setMessages([...base, { role: 'assistant', content: acc }])
       }
-      const parsed = parseReply(acc)
-      if (speakOn) speak(parsed.text)
-      // Idea 6: VYRO drives the page.
-      const target = parsed.gotos.find((g) => SECTIONS[g])
+      // VYRO drives the page.
+      const target = parseReply(acc).gotos.find((g) => SECTIONS[g])
       if (target) {
         document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        if (window.innerWidth < 640) setOpen(false)
+        if (full || window.innerWidth < 640) { setFull(false); setOpen(false) }
       }
     } catch {
       setMessages([...base, { role: 'assistant', content: 'Sorry, something went wrong. Please try again, or email him directly.' }])
@@ -161,12 +226,10 @@ export default function ChatWidget() {
       setLoading(false)
     }
   }
+  useEffect(() => { sendRef.current = send })
 
   function recruiterMode() {
-    send(
-      '[RECRUITER MODE] I am a recruiter. Give me a 30-second pitch on Abhishek, his best two projects, and how to contact him.',
-      "I'm a recruiter",
-    )
+    send('[RECRUITER MODE] I am a recruiter. Give me a 30-second pitch on Abhishek, his best two projects, and how to contact him.', "I'm a recruiter")
   }
 
   function jobFit() {
@@ -177,41 +240,81 @@ export default function ChatWidget() {
     send('[JOB FIT] Is Abhishek a good fit for this role? Job description:\n' + text, 'Check job fit: ' + text.slice(0, 80) + (text.length > 80 ? '…' : ''))
   }
 
-  // Idea 8: voice input.
+  function openFromTeaser() {
+    const t = teaser
+    setTeaser(null)
+    setOpen(true)
+    if (t?.fit) setFitOpen(true)
+    else if (t?.recruiter) setTimeout(() => sendRef.current?.('[RECRUITER MODE] I am a recruiter. Give me a 30-second pitch on Abhishek, his best two projects, and how to contact him.', "I'm a recruiter"), 150)
+    else if (t?.ask) setTimeout(() => sendRef.current?.(t.ask), 150)
+  }
+
+  // Voice input: what you say appears live in the text box, then it is sent.
   function toggleMic() {
     if (!SR) return
-    if (listening) {
-      recRef.current?.stop()
-      return
-    }
+    if (listening) { recRef.current?.stop(); return }
+    stopSpeaking()
     const rec = new SR()
     rec.lang = 'en-IN'
-    rec.interimResults = false
-    rec.onresult = (e) => send(e.results[0][0].transcript)
-    rec.onend = () => setListening(false)
+    rec.interimResults = true
+    rec.continuous = false
+    let latest = ''
+    rec.onresult = (e) => {
+      let t = ''
+      for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript
+      latest = t
+      setInput(t)
+    }
+    rec.onend = () => {
+      setListening(false)
+      const q = latest.trim()
+      if (q) setTimeout(() => sendRef.current?.(q), 400)
+    }
     rec.onerror = () => setListening(false)
     recRef.current = rec
     setListening(true)
+    setInput('')
     rec.start()
   }
 
   const lastIdx = messages.length - 1
+  const showLauncher = !(open && full)
 
   return (
     <>
-      <button className="chat-fab" onClick={() => setOpen(!open)} aria-label={open ? `Close ${NAME}` : `Open ${NAME}`}>
-        {open ? '×' : `Ask ${NAME}`}
-      </button>
-      {open && (
-        <div className="chat-panel" role="dialog" aria-label={`${NAME} assistant`}>
-          <div className="chat-head">
-            <div>
-              <div className="vy-name">{NAME}</div>
-              <div className="vy-sub">AI guide to Abhishek's portfolio</div>
+      {showLauncher && (
+        <div className="vy-launch-wrap">
+          {teaser && !open && (
+            <div className="vy-teaser" role="status">
+              <button className="vy-teaser-text" onClick={openFromTeaser}>{teaser.text}</button>
+              <button className="vy-teaser-x" onClick={() => setTeaser(null)} aria-label="Dismiss"><CloseIcon width={14} height={14} /></button>
             </div>
-            <button className={`vy-icon ${speakOn ? 'on' : ''}`} onClick={() => setSpeakOn(!speakOn)} aria-label={speakOn ? 'Turn voice replies off' : 'Turn voice replies on'} title="Voice replies">
-              {speakOn ? Icon.speaker : Icon.mute}
+          )}
+          <button
+            ref={launcherRef}
+            className={`vy-launcher ${teaser && !open ? 'hop' : ''} ${open ? 'is-open' : ''}`}
+            onClick={() => { setOpen(!open); setTeaser(null) }}
+            aria-label={open ? `Close ${NAME}` : `Open ${NAME}, the AI guide`}
+          >
+            <VyroBot size={84} />
+            {open && <span className="vy-launcher-x"><CloseIcon width={14} height={14} /></span>}
+            {!open && <span className="vy-ping" />}
+          </button>
+        </div>
+      )}
+
+      {open && (
+        <div className={`chat-panel ${full ? 'full' : ''}`} role="dialog" aria-label={`${NAME} assistant`}>
+          <div className="chat-head">
+            <span className="vy-head-avatar"><VyroBot size={38} float={false} /></span>
+            <div className="vy-head-text">
+              <div className="vy-name">{NAME}</div>
+              <div className="vy-sub"><span className="vy-online" />AI guide to Abhishek's portfolio</div>
+            </div>
+            <button className="vy-icon vy-expand" onClick={() => setFull(!full)} aria-label={full ? 'Exit full screen' : 'Full screen'} title={full ? 'Exit full screen (Esc)' : 'Full screen'}>
+              {full ? <CollapseIcon /> : <ExpandIcon />}
             </button>
+            <button className="vy-icon" onClick={() => { setOpen(false); setFull(false) }} aria-label="Close"><CloseIcon /></button>
           </div>
 
           <div className="chat-body">
@@ -219,31 +322,55 @@ export default function ChatWidget() {
               if (m.role === 'user') return <div key={i} className="chat-msg user">{m.shown ?? m.content}</div>
               const p = parseReply(m.content)
               const isLast = i === lastIdx
+              const typing = isLast && loading
+              const canRead = canSpeak && p.text && !typing
               return (
                 <div key={i} className="vy-reply">
-                  {(p.text || (isLast && loading)) && <div className="chat-msg assistant">{p.text ? renderText(p.text) : 'Thinking…'}</div>}
-                  {p.projects.map((id) => <ProjectCard key={id} id={id} />)}
-                  {p.opens.filter((d) => DOCS[d]).map((d) => <DocCard key={d} id={d} />)}
-                  {p.demo && !(isLast && loading) && <CacheDemo />}
-                  {p.gotos.filter((g) => SECTIONS[g]).slice(0, 1).map((g) => (
-                    <button key={g} className="vy-goto" onClick={() => document.getElementById(g)?.scrollIntoView({ behavior: 'smooth' })}>
-                      Jump to {SECTIONS[g]} ↗
-                    </button>
-                  ))}
-                  {isLast && !loading && p.chips.length > 0 && (
-                    <div className="chat-suggest">
-                      {p.chips.map((c) => <button key={c} onClick={() => send(c)}>{c}</button>)}
+                  {(p.text || typing) && (
+                    <div className="vy-row">
+                      <span className="vy-avatar"><VyroBot size={30} float={false} /></span>
+                      <div className={`chat-msg assistant ${canRead ? 'has-speak' : ''}`}>
+                        {p.text ? renderText(p.text) : <span className="vy-typing"><i /><i /><i /></span>}
+                        {canRead && (
+                          <button className={`vy-speak ${speakingId === i ? 'on' : ''}`} onClick={() => toggleSpeak(i, p.text)} aria-label={speakingId === i ? 'Stop reading' : 'Read this aloud'} title={speakingId === i ? 'Stop' : 'Read aloud'}>
+                            {speakingId === i ? <StopIcon width={14} height={14} /> : <SpeakerIcon width={15} height={15} />}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
+                  <div className="vy-extras">
+                    {p.projects.map((id) => <ProjectCard key={id} id={id} />)}
+                    {p.opens.filter((d) => DOCS[d]).map((d) => <DocCard key={d} id={d} />)}
+                    {p.demo && !typing && <CacheDemo />}
+                    {p.gotos.filter((g) => SECTIONS[g]).slice(0, 1).map((g) => (
+                      <button key={g} className="vy-goto" onClick={() => { document.getElementById(g)?.scrollIntoView({ behavior: 'smooth' }); if (full) setFull(false) }}>
+                        Jump to {SECTIONS[g]} ↗
+                      </button>
+                    ))}
+                    {isLast && !loading && p.chips.length > 0 && (
+                      <div className="chat-suggest">
+                        {p.chips.map((c) => <button key={c} onClick={() => send(c)}>{c}</button>)}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )
             })}
 
             {messages.length === 1 && (
-              <div className="chat-suggest">
-                <button className="vy-primary" onClick={recruiterMode}>I'm a recruiter</button>
-                <button className="vy-primary" onClick={() => setFitOpen(true)}>Check job fit</button>
-                {STARTERS.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}
+              <div className="vy-start">
+                <div className="vy-start-main">
+                  <button className="vy-tile" onClick={recruiterMode}>
+                    <BriefcaseIcon /><strong>I'm a recruiter</strong><span>30-second pitch</span>
+                  </button>
+                  <button className="vy-tile" onClick={() => setFitOpen(true)}>
+                    <TargetIcon /><strong>Check job fit</strong><span>Paste a job description</span>
+                  </button>
+                </div>
+                <div className="chat-suggest">
+                  {STARTERS.map((s) => <button key={s} onClick={() => send(s)}><SparkIcon width={13} height={13} />{s}</button>)}
+                </div>
               </div>
             )}
 
@@ -261,13 +388,15 @@ export default function ChatWidget() {
           </div>
 
           <form className="chat-form" onSubmit={(e) => { e.preventDefault(); send(input) }}>
-            {SR && (
-              <button type="button" className={`vy-icon ${listening ? 'on' : ''}`} onClick={toggleMic} aria-label={listening ? 'Stop listening' : 'Speak your question'} title="Speak">
-                {Icon.mic}
-              </button>
-            )}
-            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? 'Listening…' : `Ask ${NAME} anything…`} maxLength={300} />
-            <button type="submit" disabled={loading || !input.trim()}>Send</button>
+            <div className={`vy-field ${listening ? 'listening' : ''}`}>
+              <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? 'Listening… speak now' : `Ask ${NAME} anything…`} maxLength={300} aria-label="Your message" />
+              {SR && (
+                <button type="button" className={`vy-mic ${listening ? 'on' : ''}`} onClick={toggleMic} aria-label={listening ? 'Stop listening' : 'Speak your question'} title={listening ? 'Stop' : 'Speak'}>
+                  <MicIcon />
+                </button>
+              )}
+            </div>
+            <button type="submit" className="vy-send" disabled={loading || !input.trim()} aria-label="Send"><SendIcon /></button>
           </form>
           <div className="vy-note">AI can make mistakes. Questions may be logged anonymously to improve this site.</div>
         </div>
