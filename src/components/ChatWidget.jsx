@@ -33,8 +33,8 @@ export default function ChatWidget() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Request failed')
       setMessages([...next, { role: 'assistant', content: data.reply }])
-      } catch (err) {
-      setMessages([...next, { role: 'assistant', content: 'Error: ' + err.message }])
+          } catch {
+      setMessages([...next, { role: 'assistant', content: 'Sorry, something went wrong. Please try again, or email him directly.' }])
     } finally {
       setLoading(false)
     }
