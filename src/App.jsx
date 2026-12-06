@@ -781,7 +781,9 @@ function App() {
         onSelect={selectLightboxIndex}
       />
       <ChatWidget />
+      <button onClick={() => window.dispatchEvent(new Event('vyro:open'))}>Ask VYRO</button>
     </div>
+    
   )
 }
 
